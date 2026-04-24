@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>明火检测上传测试</title>
+    <style>
+        body{padding:30px; font-family: Arial;}
+        .form-box{max-width:400px; margin:0 auto;}
+        input, button, select{width:100%; padding:10px; margin:6px 0; font-size:14px; box-sizing: border-box;}
+        button{background:#007bff; color:white; border:none; cursor:pointer; border-radius: 4px;}
+        #result{margin-top:20px; padding:10px; border:1px solid #ccc; white-space: pre-line;}
+    </style>
+</head>
+<body>
+    <div class="form-box">
+        <h3>🔥 明火安全检测上传</h3>
+
+        <input type="date" id="inspection_date" value="2025-04-24">
+        <input type="number" id="team_id" placeholder="施工队编号" value="1">
+        <input type="number" id="area_id" placeholder="采区编号" value="1">
+        <input type="text" id="shift" placeholder="班组（早班/中班/晚班）" value="早班">
+        <input type="file" id="photo" accept="image/*">
+
+        <button onclick="submitImage()">上传并检测</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function submitImage() {
+            const date = document.getElementById('inspection_date').value;
+            const team_id = document.getElementById('team_id').value;
+            const area_id = document.getElementById('area_id').value;
+            const shift = document.getElementById('shift').value;
+            const photo = document.getElementById('photo').files[0];
+
+            if (!photo) {
+                alert("请选择图片！");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("inspection_date", date);
+            formData.append("team_id", team_id);
+            formData.append("area_id", area_id);
+            formData.append("shift", shift);
+            formData.append("photo", photo);
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerText = "✅ 上传中...\n🔍 模型检测中...请稍候";
+
+            try {
+                // 后端接口地址
+                const res = await fetch("http://127.0.0.1:8001/inspect", {
+                    method: "POST",
+                    body: formData,
+                    mode: "cors"  // 开启跨域模式
+                });
+
+                if (!res.ok) {
+                    resultDiv.innerText = "❌ 后端接口报错：" + res.status;
+                    return;
+                }
+
+                const data = await res.json();
+
+                if (data.is_safe === false) {
+                    resultDiv.innerText = "❌ 检测结果：违规！发现明火！";
+                } else {
+                    resultDiv.innerText = "✅ 检测结果：安全，未发现明火";
+                }
+
+                resultDiv.innerText += "\n\n🆔 记录ID：" + data.id;
+                resultDiv.innerText += "\n🗓️ 日期：" + data.inspection_date;
+                resultDiv.innerText += "\n👷 施工队：" + data.team_id;
+                resultDiv.innerText += "\n📍 采区：" + data.area_id;
+                resultDiv.innerText += "\n👥 班组：" + data.shift;
+
+            } catch (err) {
+                resultDiv.innerText = "❌ 请求失败：\n" + err.message + "\n\n请检查：\n1. 后端是否已启动\n2. 端口是否为 8001\n3. 后端是否开启跨域";
+            }
+        }
+    </script>
+</body>
+</html>
